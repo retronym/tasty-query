@@ -1,6 +1,6 @@
 package tastyquery
 
-import java.util.concurrent.atomic.{AtomicInteger, AtomicReference}
+import java.util.concurrent.atomic.AtomicReference
 
 import org.jetbrains.lincheck.{Lincheck, LincheckSettings}
 import org.jetbrains.lincheck.datastructures.ManagedStrategyGuaranteeKt.forClasses
@@ -39,12 +39,10 @@ class LincheckSuite extends munit.FunSuite:
     name: String
   )(threads: (Context => Any)*)(check: List[Any] => Boolean)(using munit.Location): Unit =
     test(name) {
-      // Created in advance, so that Lincheck does not explore the initialization. It replays some invocations.
-      val contexts = Array.fill(Invocations + 500)(Context.initialize(classpath))
-      val nextContext = new AtomicInteger()
+      // Lincheck restores the state of this `Context` before each invocation
+      val ctx = Context.initialize(classpath)
 
       val scenario: Runnable = () =>
-        val ctx = contexts(nextContext.getAndIncrement())
         val results = threads.toList.map(_ => new AtomicReference[Any]())
         val running = threads.toList.zip(results).map((body, result) => new Thread(() => result.set(body(ctx))))
         running.foreach(_.start())
