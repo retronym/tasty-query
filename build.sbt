@@ -173,6 +173,24 @@ lazy val tastyQuery =
       libraryDependencySchemes += "org.scala-js" % "scalajs-scalalib_2.13" % "always",
     )
 
+// Exploratory tests for thread safety. Not aggregated in `root`: they are slow, and bring in the Kotlin library.
+lazy val concurrencyTests = project
+  .in(file("concurrency-tests"))
+  .dependsOn(tastyQuery.jvm, testSources.jvm % Test)
+  .settings(commonSettings)
+  .settings(
+    publish / skip := true,
+    Test / fork := true,
+    // Lincheck instruments classes with an agent that it attaches to its own JVM
+    Test / javaOptions += "-XX:+EnableDynamicAgentLoading",
+    libraryDependencies ++= Seq(
+      "org.scalameta" %% "munit" % "1.0.0" % Test,
+      "org.jetbrains.lincheck" % "lincheck" % "4.0" % Test,
+      "org.openjdk.jcstress" % "jcstress-core" % "0.16" % Test,
+    ),
+    testFrameworks += new TestFramework("munit.Framework"),
+  )
+
 def extractRTJar(targetRTJar: File): Unit = {
   import java.io.{IOException, FileOutputStream}
   import java.nio.file.{Files, FileSystems}
